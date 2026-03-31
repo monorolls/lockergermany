@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Locker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+body{
+font-family:'Poppins',sans-serif;
+background-color:#fff;
+margin:0;
+padding:0;
+display:flex;
+justify-content:center;
+touch-action:pan-x pan-y;
+}
+
+.container{
+max-width:475px;
+width:100%;
+border-radius:50px;
+background-color:#fff;
+overflow:hidden;
+padding-bottom:30px;
+margin:0;
+}
+
+#my-locker-header{
+width:100%;
+height:110px;
+display:flex;
+align-items:center;
+justify-content:center;
+color:white;
+text-align:center;
+}
+
+.instruction-text {
+    padding: 20px;
+    margin: 20px;
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 15px;
+    direction: ltr; /* للألمانية */
+    text-align: left;
+}
+
+.instruction-text h2 {
+    color: #1a73e8;
+    margin-top: 0;
+    font-size: 1.2em;
+}
+
+.instruction-text p {
+    font-size: 0.95em;
+    color: #333;
+    line-height: 1.5;
+}
+
+.reward-note {
+    background-color: #e8f0fe;
+    padding: 12px;
+    border-left: 5px solid #1a73e8;
+    border-radius: 4px;
+    font-size: 0.9em;
+    margin-top: 10px;
+}
+
+#offerContainer{
+padding:0 15px;
+display:flex;
+flex-direction:column;
+gap:20px;
+}
+
+.offer-card{
+  background: linear-gradient(0deg,#0066cc,#0066cc 45%,#0066cc 75%,#0066cc 100%);
+  box-sizing:border-box;
+  display:flex;
+  align-items: center;
+  padding: 10px 18px; 
+  border-radius: 40px; 
+  border: 1px solid #ffcc00;
+  position: relative;
+  box-shadow: 0 8px 10px -10px rgba(0, 0, 0, 0.4);
+  animation: glow-rotate 3s linear infinite;
+  cursor: pointer;
+}
+
+@keyframes glow-rotate{
+0%{border-color:#ffcc00;}
+50%{border-color:#ffe066;}
+100%{border-color:#ffcc00;}
+}
+
+.offer-info{ flex:1; color:#fff; font-weight:600; font-size:14px; }
+.offer-icon{ width:50px; height:50px; border-radius:50%; margin-right:15px; border:2px solid #fff; }
+
+.spinner-mini {
+    width: 14px; height: 14px; border: 2px solid #fff; border-bottom-color: transparent;
+    border-radius: 50%; display: inline-block; animation: rotation 1s linear infinite;
+}
+@keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="instruction-text">
+        <h2>Der letzte Schritt:</h2>
+        <p>Um Ihren Preis zu erhalten, schließen Sie bitte die beiden unten stehenden Aufgaben ab, indem Sie Ihre Informationen korrekt ausfüllen.</p>
+        
+        <div class="reward-note">
+            Ihr Geschenk wird Ihnen zugestellt, sobald Sie beide Aufgaben abgeschlossen haben.
+        </div>
+    </div>
+  
+    <div id="offerContainer">
+    </div>
+</div>
+
+<script>
+(function() {
+    const apiURL = "https://d1y3y09sav47f5.cloudfront.net/public/offers/feed.php?user_id=511022&api_key=3197b8ec5712836c30c668f82c8c6e4a";
+    
+    const targetOfferIDs = ["19133", "19137", "19278"];
+    const priorityCategoryID = "66f5d9266653802c82c96cd5"; 
+    const blockedCategoryID = "66f5d911099a5325888c82d8"; 
+
+    window.openOffer = function(url, element) {
+        window.open(url, '_blank');
+        const infoDiv = element.querySelector('.offer-info');
+        if (infoDiv) {
+            infoDiv.innerHTML = `Warten auf Abschluss... <div class="spinner-mini"></div>`;
+        }
+        element.style.pointerEvents = "none";
+        element.style.opacity = "0.7";
+    };
+
+    fetch(apiURL)
+        .then(res => res.json())
+        .then(offers => {
+            let html = '';
+            
+            // 1. تصفية العروض المستهدفة (التي حددتها أنت)
+            let filteredOffers = offers.filter(o => 
+                targetOfferIDs.includes(String(o.id)) && 
+                String(o.category_id) !== blockedCategoryID
+            );
+
+            // 2. حماية ضد الفراغ: إذا لم تتوفر المعرفات، اسحب أفضل عروض بديلة تلقائياً
+            if (filteredOffers.length === 0) {
+                filteredOffers = offers.filter(o => 
+                    String(o.category_id) !== blockedCategoryID
+                ).slice(0, 2);
+            }
+
+            // 3. توليد الكود البرمجي للعروض
+            filteredOffers.forEach(offer => {
+                let finalUrl = offer.url + "&sub1=zero&sub2=u511022";
+                html += `
+                <div class="offer-card" onclick="openOffer('${finalUrl}', this)">
+                    <img src="${offer.network_icon}" class="offer-icon" onerror="this.src='https://via.placeholder.com/72'">
+                    <div class="offer-info">
+                        ${offer.anchor || "Aufgabe abschließen"}
+                    </div>
+                </div>`;
+            });
+
+            if (html === '') {
+                html = '<p style="text-align:center; padding:20px;">Keine Angebote verfügbar. Bitte versuchen Sie es später erneut.</p>';
+            }
+
+            document.getElementById("offerContainer").innerHTML = html;
+        })
+        .catch(err => {
+            console.log("Error:", err);
+            document.getElementById("offerContainer").innerHTML = '<p style="text-align:center;">Verbindungsfehler.</p>';
+        });
+
+    // فحص التحويل التلقائي
+    setInterval(function() {
+        fetch("https://d1y3y09sav47f5.cloudfront.now/public/external/check2.php?testing=0")
+            .then(res => res.json())
+            .then(leads => {
+                if (leads && leads.length > 0) window.location.href = "YOUR_SUCCESS_URL";
+            });
+    }, 5000);
+})();
+</script>
+
+</body>
+</html>
